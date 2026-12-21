@@ -1,0 +1,54 @@
+.ff-app-loader {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+
+.ff-loader-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: #2563eb;
+  color: white;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 30px #2563eb33;
+}
+
+.ff-app-loader h2 {
+  color: #0f172a;
+  font-size: 28px;
+  margin: 16px 0 24px;
+}
+
+.ff-loader-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: ff-loader-spin 0.8s linear infinite;
+}
+
+.ff-app-loader p {
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 20px;
+}
+
+@keyframes ff-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-loader-spinner {
+    animation: none;
+  }
+}

@@ -1,0 +1,111 @@
+
+import {
+  Routes,
+  Route,
+} from "react-router-dom";
+
+import Login from "./features/auth/Login";
+import Register from "./features/auth/Register";
+
+import Dashboard from "./pages/Dashboard";
+
+import AdminDashboard from
+  "./features/admin/pages/AdminDashboard";
+
+import MainLayout from
+  "./components/layout/MainLayout";
+
+import ProtectedRoute from
+  "./routes/ProtectedRoute";
+
+import PublicRoute from
+  "./routes/PublicRoute";
+
+import RoleRoute from
+  "./routes/RoleRoute";
+
+import HomeRedirect from
+  "./routes/HomeRedirect";
+
+import Forbidden from "./pages/Forbidden";
+import NotFound from "./pages/NotFound";
+
+export default function App() {
+  return (
+    <Routes>
+
+      {/* Default application entry */}
+      <Route path="/" element={<HomeRedirect />} />
+
+      {/* Public pages */}
+      <Route element={<PublicRoute />}>
+
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        <Route
+          path="/register"
+          element={<Register />}
+        />
+
+      </Route>
+
+      {/* Authenticated pages */}
+      <Route element={<ProtectedRoute />}>
+
+        <Route element={<MainLayout />}>
+
+          {/* Regular dashboard */}
+          <Route
+            element={
+              <RoleRoute
+                allowedRoles={["USER", "ADMIN"]}
+              />
+            }
+          >
+            <Route
+              path="/dashboard"
+              element={<Dashboard />}
+            />
+
+            {/* Future shared routes:
+                /wallet
+                /transactions
+                /beneficiaries
+                /analytics
+                /settings
+            */}
+          </Route>
+
+          {/* Administrator routes */}
+          <Route
+            element={
+              <RoleRoute allowedRoles={["ADMIN"]} />
+            }
+          >
+            <Route
+              path="/admin"
+              element={<AdminDashboard />}
+            />
+          </Route>
+
+        </Route>
+
+        <Route
+          path="/403"
+          element={<Forbidden />}
+        />
+
+      </Route>
+
+      {/* Invalid URL */}
+      <Route
+        path="*"
+        element={<NotFound />}
+      />
+
+    </Routes>
+  );
+}
