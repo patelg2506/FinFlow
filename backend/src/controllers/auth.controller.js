@@ -1,9 +1,9 @@
 import jwt from "jsonwebtoken";
 import {
-    generateAccessToken,
-    generateRefreshToken,
-    generateSessionId,
-    hashToken,
+  generateAccessToken,
+  generateRefreshToken,
+  generateSessionId,
+  hashToken,
 } from "../utils/token.util.js";
 
 import bcrypt from "bcryptjs";
@@ -12,70 +12,70 @@ import { registerSchema, loginSchema } from "../validations/auth.validation.js";
 import { env } from "../config/env.js";
 
 export const registerUser = async (req, res, next) => {
-    try {
-        // 1. Validate request body
-        const validation = registerSchema.safeParse(req.body);
+  try {
+    // 1. Validate request body
+    const validation = registerSchema.safeParse(req.body);
 
-        if (!validation.success) {
-            return res.status(400).json({
-                success: false,
-                message: "Validation failed",
-                errors: validation.error.issues.map((issue) => ({
-                    field: issue.path.join("."),
-                    message: issue.message,
-                })),
-            });
-        }
-
-        const { name, email, password } = validation.data;
-
-        // 2. Check whether user already exists
-        const existingUser = await User.findOne({ email });
-
-        if (existingUser) {
-            return res.status(409).json({
-                success: false,
-                message: "An account with this email already exists",
-            });
-        }
-
-        // 3. Hash password
-        const saltRounds = 12;
-        const passwordHash = await bcrypt.hash(password, saltRounds);
-
-        // 4. Create user
-        const user = await User.create({
-            name,
-            email,
-            passwordHash,
-            role: "USER",
-        });
-
-        // 5. Return safe response
-        return res.status(201).json({
-            success: true,
-            message: "Registration successful",
-            data: {
-                user: {
-                    id: user._id,
-                    name: user.name,
-                    email: user.email,
-                    role: user.role,
-                    createdAt: user.createdAt,
-                },
-            },
-        });
-    } catch (error) {
-        // Handle duplicate email race condition
-        if (error.code === 11000) {
-            return res.status(409).json({
-                success: false,
-                message: "An account with this email already exists",
-            });
-        }
-
-        next(error);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Validation failed",
+        errors: validation.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
     }
+
+    const { name, email, password } = validation.data;
+
+    // 2. Check whether user already exists
+    const existingUser = await User.findOne({ email });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists",
+      });
+    }
+
+    // 3. Hash password
+    const saltRounds = 12;
+    const passwordHash = await bcrypt.hash(password, saltRounds);
+
+    // 4. Create user
+    const user = await User.create({
+      name,
+      email,
+      passwordHash,
+      role: "USER",
+    });
+
+    // 5. Return safe response
+    return res.status(201).json({
+      success: true,
+      message: "Registration successful",
+      data: {
+        user: {
+          id: user._id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          createdAt: user.createdAt,
+        },
+      },
+    });
+  } catch (error) {
+    // Handle duplicate email race condition
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists",
+      });
+    }
+
+    next(error);
+  }
 };
 
 
@@ -139,14 +139,33 @@ export const loginUser = async (req, res, next) => {
 
     const refreshToken = generateRefreshToken(user, sessionId);
 
-    // 6. Store only the refresh token hash
-    user.refreshSessions.push({
-      sessionId,
-      tokenHash: hashToken(refreshToken),
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    });
+    const sessionResult = await User.updateOne(
+      {
+        _id: user._id,
+        passwordHash: user.passwordHash,
+        authVersion: user.authVersion,
+        status: "ACTIVE",
+        role: user.role,
+      },
+      {
+        $push: {
+          refreshSessions: {
+            sessionId,
+            tokenHash: hashToken(refreshToken),
+            expiresAt: new Date(
+              Date.now() + 7 * 24 * 60 * 60 * 1000
+            ),
+          },
+        },
+      }
+    );
 
-    await user.save();
+    if (sessionResult.modifiedCount !== 1) {
+      return res.status(401).json({
+        success: false,
+        message: "Account changed. Please sign in again.",
+      });
+    }
 
     // 7. Set refresh token in HttpOnly cookie
     res.cookie("finflow_refresh", refreshToken, {
@@ -240,6 +259,20 @@ export const refreshAccessToken = async (req, res, next) => {
       });
     }
 
+    if (decoded.ver !== user.authVersion) {
+      res.clearCookie("finflow_refresh", {
+        httpOnly: true,
+        secure: env.COOKIE_SECURE,
+        sameSite: env.COOKIE_SAME_SITE,
+        path: "/api/v1/auth",
+      });
+
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please sign in again.",
+      });
+    }
+
     // 4. Find matching session
     const session = user.refreshSessions.find(
       (item) => item.sessionId === decoded.sid
@@ -322,6 +355,8 @@ export const refreshAccessToken = async (req, res, next) => {
             expiresAt: { $gt: new Date() },
           },
         },
+        status: "ACTIVE",
+        authVersion: user.authVersion,
       },
       {
         $set: {

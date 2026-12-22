@@ -14,6 +14,7 @@ import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
+import walletRoutes from "./routes/wallet.routes.js";
 
 
 import { notFound } from "./middleware/notFound.js";
@@ -56,7 +57,7 @@ export const createApp = async () => {
     app.use("/api/v1/auth", authRoutes);
     app.use("/api/v1/users", userRoutes);
     app.use("/api/v1/admin", adminRoutes);
-
+    app.use("/api/v1/wallet", walletRoutes);
 
     const apolloServer = new ApolloServer({
         typeDefs,

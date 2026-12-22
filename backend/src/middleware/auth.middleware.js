@@ -37,6 +37,13 @@ export const authenticate = async (req, res, next) => {
       "name email role status authVersion"
     );
 
+    if (decoded.ver !== user.authVersion) {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please sign in again.",
+      });
+    }
+
     if (!user || user.status !== "ACTIVE") {
       return res.status(401).json({
         success: false,
@@ -47,9 +54,10 @@ export const authenticate = async (req, res, next) => {
     req.user = {
       id: user._id.toString(),
       name: user.name,
-      role: user.role,
       email: user.email,
+      role: user.role,
       status: user.status,
+      authVersion: user.authVersion,
     };
 
     next();

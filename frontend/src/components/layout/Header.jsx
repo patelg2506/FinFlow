@@ -17,6 +17,13 @@ function Header({ onMenuClick }) {
 
   const isAdminPage = pathname.startsWith("/admin");
 
+  const pageTitle =
+    pathname.startsWith("/admin")
+      ? "Administration"
+      : pathname.startsWith("/profile")
+        ? "My Profile"
+        : "Overview";
+
   return (
     <header className="top-header">
       <div className="header-left">
@@ -32,7 +39,7 @@ function Header({ onMenuClick }) {
 
         <div>
           <h2>
-            {isAdminPage ? "Administration" : "Overview"}
+            <h2>{pageTitle}</h2>
           </h2>
 
           <p>Welcome back, {user?.name || "User"}</p>

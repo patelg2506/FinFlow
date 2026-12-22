@@ -5,7 +5,7 @@ import {
   Users,
   ChartNoAxesCombined,
   Settings,
-  LogOut,
+  UserRound,
   X,
   ShieldCheck
 } from "lucide-react";
@@ -57,6 +57,12 @@ const navigationItems = [
     icon: Settings,
     roles: ["USER", "ADMIN"],
   },
+  {
+    label: "My Profile",
+    path: "/profile",
+    icon: UserRound,
+    roles: ["USER", "ADMIN"],
+  },
 ];
 
 function Sidebar({ open, onClose }) {
@@ -66,6 +72,8 @@ function Sidebar({ open, onClose }) {
   const implementedPaths = [
     "/dashboard",
     "/admin",
+    "/profile",
+    "/wallet",
   ];
 
   const filteredNavigation = navigationItems.filter(

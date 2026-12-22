@@ -27,6 +27,9 @@ import RoleRoute from
 import HomeRedirect from
   "./routes/HomeRedirect";
 
+import WalletPage from "./features/wallet/WalletPage";
+import Profile from "./features/profile/Profile";
+
 import Forbidden from "./pages/Forbidden";
 import NotFound from "./pages/NotFound";
 
@@ -69,7 +72,11 @@ export default function App() {
               path="/dashboard"
               element={<Dashboard />}
             />
-
+            <Route
+              path="/profile"
+              element={<Profile />}
+            />
+            <Route path="/wallet" element={<WalletPage />} />
             {/* Future shared routes:
                 /wallet
                 /transactions
