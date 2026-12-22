@@ -29,6 +29,9 @@ import HomeRedirect from
 
 import WalletPage from "./features/wallet/WalletPage";
 import Profile from "./features/profile/Profile";
+import TransactionsPage from "./features/transactions/TransactionsPage";
+import BeneficiariesPage from "./features/beneficiaries/BeneficiariesPage";
+import TransfersPage from "./features/transfers/TransfersPage";
 
 import Forbidden from "./pages/Forbidden";
 import NotFound from "./pages/NotFound";
@@ -77,6 +80,18 @@ export default function App() {
               element={<Profile />}
             />
             <Route path="/wallet" element={<WalletPage />} />
+            <Route
+              path="/transactions"
+              element={<TransactionsPage />}
+            />
+            <Route
+              path="/beneficiaries"
+              element={<BeneficiariesPage />}
+            />
+            <Route
+              path="/transfers"
+              element={<TransfersPage />}
+            />
             {/* Future shared routes:
                 /wallet
                 /transactions

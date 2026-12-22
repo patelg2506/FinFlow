@@ -15,7 +15,9 @@ import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
 import walletRoutes from "./routes/wallet.routes.js";
-
+import transactionRoutes from "./routes/transaction.routes.js";
+import beneficiaryRoutes from "./routes/beneficiary.routes.js";
+import transferRoutes from "./routes/transfer.routes.js";
 
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
@@ -58,7 +60,10 @@ export const createApp = async () => {
     app.use("/api/v1/users", userRoutes);
     app.use("/api/v1/admin", adminRoutes);
     app.use("/api/v1/wallet", walletRoutes);
-
+    app.use("/api/v1/transactions", transactionRoutes);
+    app.use("/api/v1/beneficiaries", beneficiaryRoutes);
+    app.use("/api/v1/transfers", transferRoutes);
+    
     const apolloServer = new ApolloServer({
         typeDefs,
         resolvers

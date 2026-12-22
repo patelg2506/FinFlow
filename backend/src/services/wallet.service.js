@@ -60,11 +60,11 @@ export function createWalletService(pool) {
     };
   }
 
-  async function creditWallet(userId, amountPaise, key) {
+  async function mutateWallet(userId, amountPaise, key, direction, source) {
     if (!Number.isSafeInteger(amountPaise) ||
         amountPaise < MIN_TOP_UP_PAISE ||
         amountPaise > MAX_TOP_UP_PAISE) {
-      throw httpError(400, "Invalid credit amount");
+      throw httpError(400, "Invalid transaction amount");
     }
     const connection = await pool.getConnection();
     let discard = false;
@@ -90,8 +90,8 @@ export function createWalletService(pool) {
 
       if (existing.length) {
         if (safeDbInteger(existing[0].amount_paise) !== amountPaise ||
-            existing[0].direction !== "CREDIT" ||
-            existing[0].source !== "DEMO_TOPUP") {
+            existing[0].direction !== direction ||
+            existing[0].source !== source) {
           throw httpError(409, "Idempotency key already used for a different request");
         }
 
@@ -100,7 +100,11 @@ export function createWalletService(pool) {
         return { replayed: true, transaction };
       }
 
-      const newBalance = safeDbInteger(wallet.balance_paise) + amountPaise;
+      const balance = safeDbInteger(wallet.balance_paise);
+      const newBalance = balance + (direction === "CREDIT" ? amountPaise : -amountPaise);
+      if (newBalance < 0) {
+        throw httpError(409, "Insufficient wallet balance");
+      }
       if (newBalance > MAX_BALANCE_PAISE) {
         throw httpError(409, "Demo wallet balance cannot exceed ₹10,00,000");
       }
@@ -115,8 +119,8 @@ export function createWalletService(pool) {
       await connection.execute(
         `INSERT INTO wallet_transactions
           (reference, wallet_id, direction, source, amount_paise, balance_after_paise, idempotency_key)
-          VALUES (?, ?, 'CREDIT', 'DEMO_TOPUP', ?, ?, ?)`,
-        [reference, wallet.id, amountPaise, newBalance, key]
+          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [reference, wallet.id, direction, source, amountPaise, newBalance, key]
       );
 
       const [created] = await connection.execute(
@@ -140,6 +144,13 @@ export function createWalletService(pool) {
       if (!discard) connection.release();
     }
   }
+
+  // Credit and debit use the same locked wallet row and idempotency logic.
+  const creditWallet = (userId, amountPaise, key) =>
+    mutateWallet(userId, amountPaise, key, "CREDIT", "DEMO_TOPUP");
+
+  const debitWallet = (userId, amountPaise, key) =>
+    mutateWallet(userId, amountPaise, key, "DEBIT", "DEMO_SPEND");
 
   async function getTransactions(userId, { page, limit }) {
     await ensureWallet(pool, userId);
@@ -166,5 +177,5 @@ export function createWalletService(pool) {
     };
   }
 
-  return { getWallet, creditWallet, getTransactions };
+  return { getWallet, creditWallet, debitWallet, getTransactions };
 }

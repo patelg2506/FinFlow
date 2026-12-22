@@ -61,9 +61,9 @@ function fakePool({ balance = 0, failInsert = false } = {}) {
           state.calls.push("insert");
           if (state.failInsert) throw new Error("injected failure");
           state.entries.push({
-            reference: params[0], direction: "CREDIT", source: "DEMO_TOPUP",
-            amount_paise: params[2], balance_after_paise: params[3],
-            key: params[4], created_at: new Date("2026-01-01T00:00:00Z"),
+            reference: params[0], direction: params[2], source: params[3],
+            amount_paise: params[4], balance_after_paise: params[5],
+            key: params[6], created_at: new Date("2026-01-01T00:00:00Z"),
           });
           return [{ affectedRows: 1 }];
         }
@@ -166,4 +166,48 @@ test("wallet history is scoped by owner, with one extra row for pagination", asy
   assert.equal(result.transactions.length, 1);
   assert.equal(result.pagination.hasNextPage, true);
   assert.equal(result.pagination.hasPreviousPage, true);
+});
+
+test("debit uses shared ledger and decreases balance", async () => {
+  const pool = fakePool({ balance: 100000 });
+  const result = await createWalletService(pool).debitWallet("user-A", 25000, "debit-A");
+  assert.equal(result.transaction.direction, "DEBIT");
+  assert.equal(result.transaction.source, "DEMO_SPEND");
+  assert.equal(result.transaction.balanceAfterPaise, 75000);
+  assert.equal(pool.state.wallet.balance_paise, 75000);
+});
+
+test("insufficient balance rolls back with 409 and no ledger entry", async () => {
+  const pool = fakePool({ balance: 1000 });
+  await assert.rejects(createWalletService(pool).debitWallet("user-A", 2000, "debit-A"),
+    { statusCode: 409, message: "Insufficient wallet balance" });
+  assert.equal(pool.state.wallet.balance_paise, 1000);
+  assert.equal(pool.state.entries.length, 0);
+  assert.deepEqual(pool.state.calls.slice(-2), ["rollback", "release"]);
+});
+
+test("debit replay succeeds even after balance is spent", async () => {
+  const pool = fakePool({ balance: 50000 });
+  const service = createWalletService(pool);
+  const first = await service.debitWallet("user-A", 50000, "debit-A");
+  const replay = await service.debitWallet("user-A", 50000, "debit-A");
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.transaction, first.transaction);
+  assert.equal(pool.state.wallet.balance_paise, 0);
+  assert.equal(pool.state.entries.length, 1);
+});
+
+test("credit key cannot be reused for a debit", async () => {
+  const pool = fakePool();
+  const service = createWalletService(pool);
+  await service.creditWallet("user-A", 50000, "same-key");
+  await assert.rejects(service.debitWallet("user-A", 50000, "same-key"), { statusCode: 409 });
+  assert.equal(pool.state.wallet.balance_paise, 50000);
+});
+
+test("failed debit insert rolls back balance", async () => {
+  const pool = fakePool({ balance: 100000, failInsert: true });
+  await assert.rejects(createWalletService(pool).debitWallet("user-A", 25000, "debit-A"), /injected failure/);
+  assert.equal(pool.state.wallet.balance_paise, 100000);
+  assert.equal(pool.state.entries.length, 0);
 });

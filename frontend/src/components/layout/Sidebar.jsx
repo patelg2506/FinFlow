@@ -7,7 +7,8 @@ import {
   Settings,
   UserRound,
   X,
-  ShieldCheck
+  ShieldCheck,
+  Send
 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
@@ -63,6 +64,12 @@ const navigationItems = [
     icon: UserRound,
     roles: ["USER", "ADMIN"],
   },
+  {
+    label: "Send Money",
+    path: "/transfers",
+    icon: Send,
+    roles: ["USER", "ADMIN"],
+  }
 ];
 
 function Sidebar({ open, onClose }) {
@@ -74,6 +81,9 @@ function Sidebar({ open, onClose }) {
     "/admin",
     "/profile",
     "/wallet",
+    "/transactions",
+    "/beneficiaries",
+    "/transfers",
   ];
 
   const filteredNavigation = navigationItems.filter(
