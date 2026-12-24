@@ -1,12 +1,14 @@
 import User from "../models/User.js";
 import { mysqlPool } from "../config/mysql.js";
 import { env } from "../config/env.js";
+import { persistTransferNotifications } from "../services/notification.service.js";
+import { publishNotificationChange } from "../socket/notificationSocket.js";
 import { createTransferService } from "../services/transfer.service.js";
 import { parseTransfer, parseTransferFilters, parseUuid } from "../validations/transfer.validation.js";
 
 const service = createTransferService(mysqlPool, async (id, email) => {
   return Boolean(await User.exists({ _id: id, email, status: "ACTIVE" }).maxTimeMS(3000));
-});
+}, { persist: persistTransferNotifications, publish: publishNotificationChange });
 
 export async function createTransfer(req, res, next) {
   if (!["development", "test"].includes(env.NODE_ENV)) {

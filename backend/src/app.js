@@ -9,6 +9,12 @@ import { env } from "./config/env.js";
 
 import { typeDefs } from "./graphql/typeDefs/index.js";
 import { resolvers } from "./graphql/resolvers/index.js";
+import {
+    optionalGraphQLAuth,
+    createGraphQLContext,
+} from "./graphql/context.js";
+import { financeBudgetPlugin }
+    from "./graphql/financeBudget.plugin.js";
 
 import healthRoutes from "./routes/health.routes.js";
 import authRoutes from "./routes/auth.routes.js";
@@ -18,6 +24,9 @@ import walletRoutes from "./routes/wallet.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
 import beneficiaryRoutes from "./routes/beneficiary.routes.js";
 import transferRoutes from "./routes/transfer.routes.js";
+import analyticsRoutes from "./routes/analytics.routes.js";
+import notificationRoutes from "./routes/notification.routes.js";
+import statementRoutes from "./routes/statement.routes.js";
 
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
@@ -63,17 +72,29 @@ export const createApp = async () => {
     app.use("/api/v1/transactions", transactionRoutes);
     app.use("/api/v1/beneficiaries", beneficiaryRoutes);
     app.use("/api/v1/transfers", transferRoutes);
-    
+    app.use("/api/v1/analytics", analyticsRoutes);
+    app.use("/api/v1/notifications", notificationRoutes);
+    app.use("/api/v1/statements", statementRoutes);
+
     const apolloServer = new ApolloServer({
         typeDefs,
-        resolvers
+        resolvers,
+
+        plugins: [financeBudgetPlugin],
+
+        includeStacktraceInErrorResponses: false,
+        allowBatchedHttpRequests: false,
     });
 
     await apolloServer.start();
 
     app.use(
         "/graphql",
-        expressMiddleware(apolloServer)
+        optionalGraphQLAuth,
+
+        expressMiddleware(apolloServer, {
+            context: createGraphQLContext,
+        })
     );
 
     app.use(notFound);

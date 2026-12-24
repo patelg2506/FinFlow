@@ -32,7 +32,7 @@ function replay(row, senderId, request) {
 }
 
 // Both wallets, both ledger entries and the transfer receipt share one MySQL transaction.
-export function createTransferService(pool, isActiveRecipient) {
+export function createTransferService(pool, isActiveRecipient, notifications = null) {
   async function byKey(db, senderId, key, lock = false) {
     const [rows] = await db.execute(
       SELECT + " WHERE sender_user_id = ? AND idempotency_key = ?" + (lock ? " FOR UPDATE" : ""),
@@ -150,7 +150,21 @@ export function createTransferService(pool, isActiveRecipient) {
       const [rows] = await connection.execute(SELECT + " WHERE reference = ?", [reference]);
       if (!rows[0]) throw new Error("Transfer receipt missing");
       const transfer = dto(rows[0], senderId);
+      // Persist both alerts before committing. Any notification insert error
+      // rolls back the entire transfer; never emit for a failed or replayed transfer.
+      if (notifications) {
+        await notifications.persist(connection, { reference, senderId, recipientId, amountPaise });
+      }
       await connection.commit();
+      if (notifications) {
+        try {
+          notifications.publish(senderId, "transfer_sent");
+          notifications.publish(recipientId, "transfer_received");
+        } catch {
+          // Commit already succeeded. Live signal failure must not report a failed transfer.
+          console.error("Transfer notification signal failed");
+        }
+      }
       return { replayed: false, transfer };
     } catch (error) {
       try { await connection.rollback(); }

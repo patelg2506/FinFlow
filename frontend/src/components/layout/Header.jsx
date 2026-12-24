@@ -2,6 +2,7 @@
 import { Menu } from "lucide-react";
 import { useSelector } from "react-redux";
 import { useLocation } from "react-router-dom";
+import NotificationBell from "../../features/notifications/NotificationBell";
 
 function Header({ onMenuClick }) {
   const user = useSelector((state) => state.auth.user);
@@ -48,6 +49,7 @@ function Header({ onMenuClick }) {
       </div>
 
       <div className="header-actions">
+        <NotificationBell />
         <div className="profile-menu">
 
           <div className="avatar">

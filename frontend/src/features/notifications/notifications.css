@@ -1,0 +1,44 @@
+.ff-notice-root { position: relative; flex-shrink: 0; line-height: 1.4; }
+.ff-notice-root button { font: inherit; cursor: pointer; }
+.ff-notice-root button:disabled { cursor: not-allowed; opacity: .55; }
+.ff-notice-root button:focus-visible { outline: 2px solid #0d9488; outline-offset: 3px; }
+.ff-notice-bell { display: grid; place-items: center; position: relative; height: 42px; width: 42px; border-radius: 12px; border: 1px solid #e2e8f0; color: #334155; background: #fff; }
+.ff-notice-bell:hover { background: #f0fdfa; color: #0f766e; }
+.ff-notice-count { position: absolute; top: -6px; right: -7px; min-width: 20px; padding: 2px 5px; border: 2px solid #fff; border-radius: 100px; background: #0f766e; color: #fff; font-size: 10px; font-weight: 700; line-height: 1.2; }
+.ff-notice-panel { position: absolute; z-index: 1100; top: calc(100% + 14px); right: -8px; width: min(410px, calc(100vw - 24px)); background: #fff; color: #0f172a; border: 1px solid #e2e8f0; border-radius: 18px; box-shadow: 0 18px 48px #0f172a24; overflow: hidden; text-align: left; }
+.ff-notice-head { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; }
+.ff-notice-head > div:first-child { flex: 1; min-width: 0; }
+.ff-notice-head h2 { margin: 0 0 3px; font-size: 18px; font-weight: 700; line-height: 1.3; color: #0f172a; }
+.ff-notice-status { display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 12px; }
+.ff-notice-status span { height: 7px; width: 7px; background: #94a3b8; border-radius: 50%; }
+.ff-notice-status span.live { background: #14b8a6; }
+.ff-notice-icon-btn { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border: 0; border-radius: 9px; background: #f1f5f9; color: #475569; }
+.ff-notice-icon-btn:hover { background: #ccfbf1; color: #0f766e; }
+.ff-notice-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 0 16px 12px; border-bottom: 1px solid #e2e8f0; }
+.ff-notice-filters { display: flex; gap: 4px; padding: 3px; border-radius: 9px; background: #f1f5f9; }
+.ff-notice-filters button { padding: 6px 9px; border: 0; border-radius: 7px; font-size: 12px; font-weight: 600; background: transparent; color: #64748b; }
+.ff-notice-filters button[aria-pressed="true"] { background: #fff; color: #0f766e; box-shadow: 0 1px 4px #0f172a15; }
+.ff-notice-markall { display: flex; align-items: center; gap: 5px; padding: 7px 0; background: none; border: 0; color: #0f766e; font-size: 12px !important; font-weight: 600 !important; }
+.ff-notice-body { max-height: min(440px, 50dvh); overflow: auto; }
+.ff-notice-list { padding: 0; margin: 0; list-style: none; }
+.ff-notice-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #f1f5f9; }
+.ff-notice-item.unread { background: #f0fdfa; }
+.ff-notice-icon { height: 40px; width: 40px; display: grid; place-items: center; border-radius: 12px; flex-shrink: 0; }
+.ff-notice-icon.received { background: #ccfbf1; color: #0f766e; }
+.ff-notice-icon.sent { background: #ffedd5; color: #9a3412; }
+.ff-notice-info { min-width: 0; flex: 1; }
+.ff-notice-item-title { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #0f172a; }
+.ff-notice-dot { display: block; width: 7px; height: 7px; background: #0f766e; border-radius: 50%; flex-shrink: 0; }
+.ff-notice-amount { font-size: 15px; font-weight: 700; margin: 3px 0; color: #0f172a; }
+.ff-notice-item time { display: block; font-size: 11px; color: #64748b; }
+.ff-notice-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #64748b; font-size: 13px; text-align: center; padding: 40px 20px; }
+.ff-notice-empty strong { color: #334155; font-size: 15px; }
+.ff-notice-message p { margin: 8px 16px; padding: 8px; font-size: 12px; color: #9f1239; background: #fff1f2; border-radius: 8px; }
+.ff-notice-message button { border: 0; background: none; text-decoration: underline; color: inherit; }
+.ff-notice-pages { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 16px; border-top: solid 1px #e2e8f0; font-size: 12px; color: #64748b; }
+.ff-notice-pages button { border: 0; border-radius: 7px; color: #0f766e; background: #f0fdfa; padding: 6px 9px; }
+@media (max-width: 620px) {
+  .ff-notice-panel { position: fixed; top: 70px; right: 12px; left: 12px; width: auto; max-height: calc(100dvh - 82px); overflow-y: auto; }
+  .ff-notice-body { max-height: min(440px, 53dvh); }
+  .ff-notice-bell { width: 38px; height: 38px; }
+}

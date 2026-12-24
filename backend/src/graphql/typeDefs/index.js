@@ -1,6 +1,8 @@
 import { gql } from "graphql-tag";
 
-export const typeDefs = gql`
+import { financeTypeDefs } from "./finance.typeDefs.js";
+
+const baseTypeDefs = gql`
   type ServerInfo {
     application: String!
     version: String!
@@ -12,3 +14,8 @@ export const typeDefs = gql`
     serverInfo: ServerInfo!
   }
 `;
+
+export const typeDefs = [
+  baseTypeDefs,
+  financeTypeDefs,
+];

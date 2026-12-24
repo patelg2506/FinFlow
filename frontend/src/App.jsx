@@ -32,6 +32,9 @@ import Profile from "./features/profile/Profile";
 import TransactionsPage from "./features/transactions/TransactionsPage";
 import BeneficiariesPage from "./features/beneficiaries/BeneficiariesPage";
 import TransfersPage from "./features/transfers/TransfersPage";
+import FinancialGraphQLPage from "./features/graphql/FinancialGraphQLPage";
+import AnalyticsPage from "./features/analytics/AnalyticsPage";
+import StatementsPage from "./features/statements/StatementsPage";
 
 import Forbidden from "./pages/Forbidden";
 import NotFound from "./pages/NotFound";
@@ -92,13 +95,15 @@ export default function App() {
               path="/transfers"
               element={<TransfersPage />}
             />
-            {/* Future shared routes:
-                /wallet
-                /transactions
-                /beneficiaries
-                /analytics
-                /settings
-            */}
+            <Route
+              path="/financial-overview"
+              element={<FinancialGraphQLPage />}
+            />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route
+              path="/statements"
+              element={<StatementsPage />}
+            />
           </Route>
 
           {/* Administrator routes */}
