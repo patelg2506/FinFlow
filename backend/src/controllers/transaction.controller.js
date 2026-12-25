@@ -1,3 +1,7 @@
+import { consumeTransactionGrant } from "../mfa/mfaStore.js";
+import { checkWalletRisk } from "../security/securityPolicy.js";
+import { reportCommittedRisk, reportBlockedRisk } from "../security/securityEvents.js";
+import { setAuditEffect } from "../audit/auditCore.js";
 import { mysqlPool } from "../config/mysql.js";
 import { env } from "../config/env.js";
 import { createWalletService } from "../services/wallet.service.js";
@@ -7,7 +11,7 @@ import { addMoneySchema, idempotencyKeySchema } from "../validations/wallet.vali
 import { transactionsToCsv } from "../utils/transactionCsv.js";
 
 const transactions = createTransactionService(mysqlPool);
-const wallet = createWalletService(mysqlPool);
+const wallet = createWalletService(mysqlPool, { checkRisk: checkWalletRisk });
 
 export async function listTransactions(req, res, next) {
   try {
@@ -46,11 +50,14 @@ export async function debitTransaction(req, res, next) {
     });
   }
   try {
-    const result = await wallet.debitWallet(req.user.id, body.data.amount, key.data);
+    await consumeTransactionGrant(req,{operation:"DEBIT",amountPaise:body.data.amount,key:key.data});
+    const { risk, ...result } = await wallet.debitWallet(req.user.id, body.data.amount, key.data);
+    reportCommittedRisk(req, risk, result.transaction.reference);
+    setAuditEffect(req, { effect: result.replayed ? "LEDGER_REPLAYED" : "LEDGER_COMMITTED", targetType: "LEDGER", targetId: result.transaction.reference });
     res.status(result.replayed ? 200 : 201).json({
       success: true,
       message: result.replayed ? "Debit already processed" : "Simulated debit completed",
       data: result,
     });
-  } catch (error) { next(error); }
+  } catch (error) { reportBlockedRisk(req, error); next(error); }
 }

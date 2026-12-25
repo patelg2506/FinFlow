@@ -24,7 +24,7 @@ function transactionDto(row) {
 const TX_FIELDS = "reference, direction, source, amount_paise, balance_after_paise, created_at";
 
 // Dependency injection lets the same business logic be tested with a fake pool.
-export function createWalletService(pool) {
+export function createWalletService(pool, { checkRisk = null } = {}) {
   async function ensureWallet(db, userId) {
     await db.execute(
       "INSERT INTO wallets (id, user_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE id = id",
@@ -109,6 +109,11 @@ export function createWalletService(pool) {
         throw httpError(409, "Demo wallet balance cannot exceed ₹10,00,000");
       }
 
+      // Execute only for a new viable mutation; the wallet row remains locked.
+      const risk = checkRisk ? await checkRisk(connection, {
+        walletId: wallet.id, operation: direction === "CREDIT" ? "TOPUP" : "DEBIT", amountPaise,
+      }) : null;
+
       await connection.execute(
         "UPDATE wallets SET balance_paise = ? WHERE id = ?",
         [newBalance, wallet.id]
@@ -130,7 +135,7 @@ export function createWalletService(pool) {
 
       const transaction = transactionDto(created[0]);
       await connection.commit();
-      return { replayed: false, transaction };
+      return { replayed: false, transaction, ...(risk ? { risk } : {}) };
 
     } catch (error) {
       try {
@@ -138,6 +143,9 @@ export function createWalletService(pool) {
       } catch {
         discard = true;
         connection.destroy();
+      }
+      if (["ER_LOCK_DEADLOCK", "ER_LOCK_WAIT_TIMEOUT"].includes(error.code)) {
+        throw httpError(503, "Wallet busy. Retry with the same Idempotency-Key.");
       }
       throw error;
     } finally {

@@ -6,7 +6,7 @@ export const ROLES = Object.freeze({
 export const getDashboardPath = (role) => {
   switch (role) {
     case ROLES.ADMIN:
-      return "/admin";
+      return "/admin/dashboard";
 
     case ROLES.USER:
       return "/dashboard";

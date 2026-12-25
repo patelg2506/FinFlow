@@ -79,6 +79,7 @@ export const requestNewAccessToken = (store) => {
 export const setupInterceptors = (store) => {
   const excludedUrls = [
     "/auth/login",
+    "/auth/2fa/login/verify",
     "/auth/register",
     "/auth/refresh",
     "/auth/logout",

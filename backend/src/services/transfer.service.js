@@ -32,7 +32,7 @@ function replay(row, senderId, request) {
 }
 
 // Both wallets, both ledger entries and the transfer receipt share one MySQL transaction.
-export function createTransferService(pool, isActiveRecipient, notifications = null) {
+export function createTransferService(pool, isActiveRecipient, notifications = null, { checkRisk = null } = {}) {
   async function byKey(db, senderId, key, lock = false) {
     const [rows] = await db.execute(
       SELECT + " WHERE sender_user_id = ? AND idempotency_key = ?" + (lock ? " FOR UPDATE" : ""),
@@ -124,6 +124,9 @@ export function createTransferService(pool, isActiveRecipient, notifications = n
       if (senderAfter < 0) throw failure(409, "Insufficient wallet balance");
       if (recipientAfter > MAX_BALANCE_PAISE) throw failure(409, "Recipient wallet balance would exceed the demo limit");
 
+      const risk = checkRisk ? await checkRisk(connection, {
+        walletId: sender.id, operation: "TRANSFER", amountPaise,
+      }) : null;
       await connection.execute("UPDATE wallets SET balance_paise = ? WHERE id = ?", [senderAfter, sender.id]);
       await connection.execute("UPDATE wallets SET balance_paise = ? WHERE id = ?", [recipientAfter, recipient.id]);
 
@@ -165,7 +168,7 @@ export function createTransferService(pool, isActiveRecipient, notifications = n
           console.error("Transfer notification signal failed");
         }
       }
-      return { replayed: false, transfer };
+      return { replayed: false, transfer, ...(risk ? { risk } : {}) };
     } catch (error) {
       try { await connection.rollback(); }
       catch { discard = true; connection.destroy(); }

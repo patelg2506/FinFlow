@@ -59,22 +59,36 @@ const userSchema = new mongoose.Schema(
       default: "ACTIVE",
     },
 
+    // Private MFA records. Legacy users are not enrolled until confirmed.
+    mfaEnabled: { type: Boolean, default: false },
+    mfaVersion: { type: Number, default: 0, min: 0, select: false },
+    mfaSecret: { type: String, select: false },
+    mfaLastStep: { type: Number, default: -1, select: false },
+    mfaRecoveryHashes: { type: [String], default: [], select: false },
+    mfaPending: { type: new mongoose.Schema({
+      sealed: String, nonce: String, expiresAt: Date, sessionId: String
+    }, { _id: false }), select: false },
+    mfaLogin: { type: new mongoose.Schema({
+      tokenHash: String, expiresAt: Date, attempts: Number
+    }, { _id: false }), select: false },
+    mfaTransaction: { type: new mongoose.Schema({
+      tokenHash: String, binding: String, sessionId: String, expiresAt: Date
+    }, { _id: false }), select: false },
+    mfaAttemptBucket: { type: Number, select: false },
+    mfaAttemptCount: { type: Number, select: false },
+
     refreshSessions: {
       type: [refreshSessionSchema],
       default: [],
       select: false,
-    },
-
-    authVersion: {
-      type: Number,
-      default: 0,
-      min: 0,
     },
   },
   {
     timestamps: true,
   }
 );
+
+userSchema.index({ "mfaLogin.tokenHash": 1 }, { sparse: true });
 
 const User = mongoose.model("User", userSchema);
 

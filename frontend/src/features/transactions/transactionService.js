@@ -1,3 +1,4 @@
+import { authorizeWalletRequest } from "../mfa/mfaService";
 import apiClient from "../../services/apiClient";
 
 export async function getTransactions(filters, page, signal) {
@@ -12,9 +13,10 @@ export async function getTransaction(reference, signal) {
   return response.data.data;
 }
 
-export async function debitTransaction(amount, key) {
+export async function debitTransaction(amount, key, code) {
+  const headers = await authorizeWalletRequest({operation:"DEBIT",amount,key,code});
   const response = await apiClient.post("/transactions/debit", { amount }, {
-    headers: { "Idempotency-Key": key },
+    headers,
   });
   return response.data;
 }

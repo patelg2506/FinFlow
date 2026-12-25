@@ -34,5 +34,9 @@ export default function ProtectedRoute() {
     );
   }
 
+  // Unenrolled administrators can reach setup, but no other protected page.
+  if (user.role === "ADMIN" && !user.mfaEnabled && location.pathname !== "/settings/security") {
+    return <Navigate to="/settings/security" replace />;
+  }
   return <Outlet />;
 }

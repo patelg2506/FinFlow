@@ -1,3 +1,5 @@
+import MfaTransactionField from "../mfa/MfaTransactionField";
+import { validTotp } from "../mfa/mfaUiCore";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -105,6 +107,8 @@ function TransactionScreen({ userId }) {
   const [debitError, setDebitError] = useState("");
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [mfaCode,setMfaCode]=useState("");
+  const mfaEnabled=useSelector(state=>Boolean(state.auth.user?.mfaEnabled));
   const inFlight = useRef(false);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -185,11 +189,13 @@ function TransactionScreen({ userId }) {
       setDebitError("Enter ₹1–₹50,000 with up to two decimal places.");
       return;
     }
+    if (!mfaEnabled || !validTotp(mfaCode)) { setDebitError("Enable 2FA and enter a fresh six-digit code."); return; }
+    const verification=mfaCode;setMfaCode("");
     inFlight.current = true; setSubmitting(true); setDebitError(""); setNotice("");
     try {
       const request = pending || { amount: value, key: crypto.randomUUID() };
       storeRequest(request);
-      const response = await debitTransaction(request.amount, request.key);
+      const response = await debitTransaction(request.amount, request.key, verification);
       storeRequest(null);
       if (mounted.current) {
         setAmount(""); setPage(1); refresh(); setNotice(response.message);
@@ -197,7 +203,7 @@ function TransactionScreen({ userId }) {
     } catch (error) {
       // Definite 400/409 errors do not represent a successful commit.
       // For uncertain responses, retain the key and retry the same operation.
-      if ([400, 409].includes(error.response?.status)) storeRequest(null);
+      if (!error.authorizationPhase && [400, 409].includes(error.response?.status)) storeRequest(null);
       if (mounted.current) { setDebitError(errorMessage(error)); refresh(); }
     } finally { inFlight.current = false; if (mounted.current) setSubmitting(false); }
   }
@@ -226,7 +232,8 @@ function TransactionScreen({ userId }) {
       {wallet?.simulationEnabled ? <form onSubmit={handleDebit}>
         <label htmlFor="ff-debit-amount">Amount (INR)</label>
         <div className="ff-tx-spend-fields"><input id="ff-debit-amount" inputMode="decimal" placeholder="0.00" maxLength={10} required value={amount} disabled={Boolean(pending) || submitting} onChange={(event) => setAmount(event.target.value)}/>
-          <button className="ff-tx-btn primary" disabled={submitting} type="submit"><ArrowUpRight size={17}/>{submitting ? "Processing…" : pending ? "Retry same debit" : "Debit wallet"}</button></div>
+          <button className="ff-tx-btn primary" disabled={submitting || !mfaEnabled || !validTotp(mfaCode)} type="submit"><ArrowUpRight size={17}/>{submitting ? "Processing…" : pending ? "Retry same debit" : "Debit wallet"}</button></div>
+        <MfaTransactionField code={mfaCode} onChange={setMfaCode} disabled={submitting}/>
         {pending && <p className="ff-tx-info" role="status">A debit of ₹{pending.amount} is awaiting confirmation. Retry using the same request.</p>}
         {debitError && <p className="ff-tx-error" role="alert">{debitError}</p>}
         {notice && <p className="ff-tx-success" role="status">{notice}</p>}

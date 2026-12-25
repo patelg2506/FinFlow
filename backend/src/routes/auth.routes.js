@@ -9,7 +9,7 @@ import {
   getCurrentUser
 } from "../controllers/auth.controller.js";
 
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, requireAdminMfa } from "../middleware/auth.middleware.js";
 import { authorize } from "../middleware/authorize.middleware.js";
 
 const router = Router();
@@ -39,6 +39,7 @@ router.get(
   "/admin-access",
   authenticate,
   authorize("ADMIN"),
+  requireAdminMfa,
   (req, res) => {
     res.status(200).json({
       success: true,

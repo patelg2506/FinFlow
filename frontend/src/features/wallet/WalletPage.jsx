@@ -1,3 +1,5 @@
+import MfaTransactionField from "../mfa/MfaTransactionField";
+import { validTotp } from "../mfa/mfaUiCore";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -68,6 +70,8 @@ function WalletScreen({ overview, userId }) {
   const [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [mfaCode,setMfaCode]=useState("");
+  const mfaEnabled=useSelector(state=>Boolean(state.auth.user?.mfaEnabled));
   const [error, setError] = useState("");
   const [creditError, setCreditError] = useState("");
   const [pending, setPending] = useState(() => readPending(storageKey));
@@ -127,6 +131,8 @@ function WalletScreen({ overview, userId }) {
       return;
     }
 
+    if (!mfaEnabled || !validTotp(mfaCode)) { setCreditError("Enable 2FA and enter a fresh six-digit code."); return; }
+    const verification=mfaCode;setMfaCode("");
     submissionLock.current = true;
     setSubmitting(true);
     setCreditError("");
@@ -139,7 +145,7 @@ function WalletScreen({ overview, userId }) {
       };
 
       setPendingRequest(request);
-      const result = await addMoney(request.amount, request.key);
+      const result = await addMoney(request.amount, request.key, verification);
       setPendingRequest(null);
 
       if (mounted.current) {
@@ -152,7 +158,7 @@ function WalletScreen({ overview, userId }) {
       // These are explicit validation/conflict responses from this API.
       // Network errors and server failures may have occurred after a commit;
       // keep the idempotency key for retry rather than creating another credit.
-      if ([400, 409].includes(err.response?.status)) {
+      if (!err.authorizationPhase && [400, 409].includes(err.response?.status)) {
         setPendingRequest(null);
       }
 
@@ -292,10 +298,11 @@ function WalletScreen({ overview, userId }) {
                     ))}
                   </div>
                   <small>₹1–₹50,000 per simulated credit.</small>
+                  <MfaTransactionField code={mfaCode} onChange={setMfaCode} disabled={submitting}/>
                   <button
                     type="submit"
                     className="ff-wallet-button ff-wallet-primary"
-                    disabled={loading || submitting || !amount.trim()}
+                    disabled={loading || submitting || !amount.trim() || !mfaEnabled || !validTotp(mfaCode)}
                   >
                     {submitting
                       ? <LoaderCircle size={18} className="ff-wallet-spin" />

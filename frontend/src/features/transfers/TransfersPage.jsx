@@ -1,3 +1,5 @@
+import MfaTransactionField from "../mfa/MfaTransactionField";
+import { validTotp } from "../mfa/mfaUiCore";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -107,6 +109,8 @@ function TransferScreen({ userId }) {
   const [historyError, setHistoryError] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [mfaCode,setMfaCode]=useState("");
+  const mfaEnabled=useSelector(state=>Boolean(state.auth.user?.mfaEnabled));
   const [submitError, setSubmitError] = useState("");
   const [notice, setNotice] = useState("");
   const [receipt, setReceipt] = useState("");
@@ -176,18 +180,20 @@ function TransferScreen({ userId }) {
 
   async function send() {
     if (lock.current || (!pending && !review) || !wallet?.simulationEnabled) return;
+    if (!mfaEnabled || !validTotp(mfaCode)) { setSubmitError("Enable 2FA and enter a fresh six-digit code."); return; }
+    const verification=mfaCode;setMfaCode("");
     lock.current = true; setSubmitting(true); setSubmitError(""); setNotice("");
     let request;
     try {
       request = pending || { beneficiaryId: review.beneficiaryId, amount: review.amount,
-        nickname: review.nickname, key: crypto.randomUUID() };
+        nickname: review.nickname, email: review.email, key: crypto.randomUUID() };
       // Persist before the network request. Keep the exact amount/beneficiary/UUID on uncertainty.
       persist(request);
       setReview(null);
-      const response = await submitTransfer(request);
+      const response = await submitTransfer(request, verification);
       complete(response.transfer, response.replayed ? "Transfer already processed — no second debit." : "Transfer completed successfully.");
     } catch (err) {
-      if (request && [400, 404, 409].includes(err.response?.status)) persist(null);
+      if (request && !err.authorizationPhase && [400, 404, 409].includes(err.response?.status)) persist(null);
       if (mounted.current) { setReview(null); setSubmitError(errorText(err)); refresh(); }
     } finally { lock.current = false; if (mounted.current) setSubmitting(false); }
   }
@@ -255,13 +261,14 @@ function TransferScreen({ userId }) {
           <label htmlFor="ff-transfer-amount">Amount</label>
           <div className="ff-transfer-amount"><span>₹</span><input id="ff-transfer-amount" type="text" inputMode="decimal" maxLength={10}
             value={amount} required placeholder="0.00" disabled={busy} onChange={e => setAmount(e.target.value)}/></div>
+          {(pending || review) && <MfaTransactionField code={mfaCode} onChange={setMfaCode} disabled={submitting}/>}
           {pending ? <div className="ff-transfer-review" role="status">
             <h3>Awaiting confirmation</h3><p>A previous transfer of ₹{pending.amount} to {pending.nickname} may already have completed. Check its status or retry with the same key.</p>
             <button type="button" className="ff-transfer-btn primary" onClick={checkStatus} disabled={submitting}>{submitting ? "Checking…" : "Check transfer status"}</button>
-            <button type="button" className="ff-transfer-btn" onClick={send} disabled={submitting || !wallet?.simulationEnabled}>Retry same transfer</button>
+            <button type="button" className="ff-transfer-btn" onClick={send} disabled={submitting || !wallet?.simulationEnabled || !mfaEnabled || !validTotp(mfaCode)}>Retry same transfer</button>
           </div> : review ? <div className="ff-transfer-review">
             <h3>Review your transfer</h3><dl><div><dt>To</dt><dd>{review.nickname}</dd></div><div><dt>Email</dt><dd>{review.email}</dd></div><div><dt>Amount</dt><dd>{formatMoney(review.paise)}</dd></div></dl>
-            <button type="button" className="ff-transfer-btn primary" onClick={send} disabled={submitting || !wallet?.simulationEnabled}><Send size={17}/> Confirm transfer</button>
+            <button type="button" className="ff-transfer-btn primary" onClick={send} disabled={submitting || !wallet?.simulationEnabled || !mfaEnabled || !validTotp(mfaCode)}><Send size={17}/> Confirm transfer</button>
             <button type="button" className="ff-transfer-btn" onClick={() => setReview(null)} disabled={submitting}>Back to edit</button>
           </div> : <button type="submit" className="ff-transfer-btn primary" disabled={walletLoading || submitting || !wallet?.simulationEnabled}><Send size={17}/> Review transfer</button>}
           {!walletLoading && wallet && !wallet.simulationEnabled && <p className="ff-transfer-help">Demo transfers are disabled outside development and testing.</p>}

@@ -9,7 +9,10 @@ import {
   X,
   ShieldCheck,
   Send,
-  FileText
+  FileText,
+  BarChart3,
+  ClipboardList,
+  ShieldAlert,
 } from "lucide-react";
 import { useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
@@ -25,9 +28,15 @@ const navigationItems = [
   },
   {
     label: "Admin Dashboard",
-    path: "/admin",
+    path: "/admin/dashboard",
     icon: ShieldCheck,
     roles: ["ADMIN"],
+  },
+  {
+    label: "Admin Reports",
+    path: "/admin/reports",
+    icon: BarChart3,
+    roles: ["ADMIN"]
   },
   {
     label: "Wallet",
@@ -82,6 +91,24 @@ const navigationItems = [
     path: "/statements",
     icon: FileText,
     roles: ["USER", "ADMIN"]
+  },
+  {
+    label: "Audit Logs",
+    path: "/admin/audit-logs",
+    icon: ClipboardList,
+    roles: ["ADMIN"]
+  },
+  {
+    label: "Security Center",
+    path: "/admin/security",
+    icon: ShieldAlert,
+    roles: ["ADMIN"]
+  },
+  {
+    label: "Security Settings",
+    path: "/settings/security",
+    icon: ShieldCheck,
+    roles: ["USER", "ADMIN"]
   }
 ];
 
@@ -91,7 +118,7 @@ function Sidebar({ open, onClose }) {
   // Only display implemented pages for now.
   const implementedPaths = [
     "/dashboard",
-    "/admin",
+    "/admin/dashboard",
     "/profile",
     "/wallet",
     "/transactions",
@@ -99,6 +126,10 @@ function Sidebar({ open, onClose }) {
     "/transfers",
     "/financial-overview",
     "/statements",
+    "/admin/reports",
+    "/admin/audit-logs",
+    "/admin/security",
+    "/settings/security"
   ];
 
   const filteredNavigation = navigationItems.filter(

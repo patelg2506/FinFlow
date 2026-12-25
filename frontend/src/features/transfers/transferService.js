@@ -1,9 +1,11 @@
+import { authorizeWalletRequest } from "../mfa/mfaService";
 import apiClient from "../../services/apiClient";
 
-export async function submitTransfer(request) {
+export async function submitTransfer(request, code) {
+  const headers = await authorizeWalletRequest({operation:"TRANSFER",amount:request.amount,key:request.key,beneficiaryId:request.beneficiaryId,code});
   const response = await apiClient.post("/transfers",
     { beneficiaryId: request.beneficiaryId, amount: request.amount },
-    { headers: { "Idempotency-Key": request.key } });
+    { headers });
   return response.data.data;
 }
 

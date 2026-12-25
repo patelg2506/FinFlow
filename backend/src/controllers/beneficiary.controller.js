@@ -1,3 +1,4 @@
+import { setAuditEffect } from "../audit/auditCore.js";
 import User from "../models/User.js";
 import { mysqlPool } from "../config/mysql.js";
 import { createBeneficiaryService } from "../services/beneficiary.service.js";
@@ -31,6 +32,7 @@ export async function getBeneficiary(req, res, next) {
 export async function addBeneficiary(req, res, next) {
   try {
     const data = await service.create(req.user.id, parseCreateBeneficiary(req.body));
+    setAuditEffect(req, { effect: "BENEFICIARY_CHANGED", targetType: "BENEFICIARY", targetId: data.id });
     res.status(201).json({ success: true, message: "Beneficiary added", data });
   } catch (error) { next(error); }
 }
@@ -38,13 +40,16 @@ export async function addBeneficiary(req, res, next) {
 export async function updateBeneficiary(req, res, next) {
   try {
     const data = await service.update(req.user.id, parseBeneficiaryId(req.params.id), parseUpdateBeneficiary(req.body));
+    setAuditEffect(req, { effect: "BENEFICIARY_CHANGED", targetType: "BENEFICIARY", targetId: data.id });
     res.json({ success: true, message: "Beneficiary updated", data });
   } catch (error) { next(error); }
 }
 
 export async function deleteBeneficiary(req, res, next) {
   try {
-    await service.remove(req.user.id, parseBeneficiaryId(req.params.id));
+    const id = parseBeneficiaryId(req.params.id);
+    await service.remove(req.user.id, id);
+    setAuditEffect(req, { effect: "BENEFICIARY_CHANGED", targetType: "BENEFICIARY", targetId: id });
     res.json({ success: true, message: "Beneficiary removed" });
   } catch (error) { next(error); }
 }

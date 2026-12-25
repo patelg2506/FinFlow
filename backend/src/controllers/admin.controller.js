@@ -1,3 +1,4 @@
+import { setAuditEffect } from "../audit/auditCore.js";
 import User from "../models/User.js";
 
 import {
@@ -182,10 +183,8 @@ export const updateUserStatus = async (req, res, next) => {
 
     const updateData = { status };
 
-    // Revoke all refresh sessions when blocking a user
-    if (status === "BLOCKED") {
-      updateData.refreshSessions = [];
-    }
+    // Revoke all sessions and challenges atomically on status changes.
+    updateData.refreshSessions = [];
 
     // Restrict this operation to regular user accounts
     const updatedUser = await User.findOneAndUpdate(
@@ -195,6 +194,8 @@ export const updateUserStatus = async (req, res, next) => {
       },
       {
         $set: updateData,
+        $inc: { mfaVersion: 1 },
+        $unset: { mfaLogin: 1, mfaPending: 1, mfaTransaction: 1 },
       },
       {
         new: true,
@@ -208,6 +209,8 @@ export const updateUserStatus = async (req, res, next) => {
         message: "Manageable user account not found",
       });
     }
+
+    setAuditEffect(req, { effect: "USER_STATUS_CHANGED", targetType: "USER", targetId: updatedUser._id, change: status });
 
     return res.status(200).json({
       success: true,
@@ -269,6 +272,8 @@ export const updateUserRole = async (req, res, next) => {
           role: "ADMIN",
           refreshSessions: [],
         },
+        $inc: { mfaVersion: 1 },
+        $unset: { mfaLogin: 1, mfaPending: 1, mfaTransaction: 1 },
       },
       {
         new: true,
@@ -282,6 +287,8 @@ export const updateUserRole = async (req, res, next) => {
         message: "Eligible user account not found",
       });
     }
+
+    setAuditEffect(req, { effect: "USER_ROLE_CHANGED", targetType: "USER", targetId: updatedUser._id, change: role });
 
     return res.status(200).json({
       success: true,

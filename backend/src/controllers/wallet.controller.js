@@ -1,3 +1,7 @@
+import { consumeTransactionGrant } from "../mfa/mfaStore.js";
+import { checkWalletRisk } from "../security/securityPolicy.js";
+import { reportCommittedRisk, reportBlockedRisk } from "../security/securityEvents.js";
+import { setAuditEffect } from "../audit/auditCore.js";
 import { mysqlPool } from "../config/mysql.js";
 import { env } from "../config/env.js";
 import { createWalletService } from "../services/wallet.service.js";
@@ -7,7 +11,7 @@ import {
   idempotencyKeySchema,
 } from "../validations/wallet.validation.js";
 
-const service = createWalletService(mysqlPool);
+const service = createWalletService(mysqlPool, { checkRisk: checkWalletRisk });
 const simulationEnabled = env.NODE_ENV === "development" || env.NODE_ENV === "test";
 
 export async function getMyWallet(req, res, next) {
@@ -49,14 +53,17 @@ export async function addMoney(req, res, next) {
   }
 
   try {
-    const data = await service.creditWallet(req.user.id, body.data.amount, key.data);
+    await consumeTransactionGrant(req,{operation:"TOPUP",amountPaise:body.data.amount,key:key.data});
+    const { risk, ...data } = await service.creditWallet(req.user.id, body.data.amount, key.data);
+    reportCommittedRisk(req, risk, data.transaction.reference);
+    setAuditEffect(req, { effect: data.replayed ? "LEDGER_REPLAYED" : "LEDGER_COMMITTED", targetType: "LEDGER", targetId: data.transaction.reference });
     res.status(data.replayed ? 200 : 201).json({
       success: true,
       message: data.replayed ? "Credit already processed" : "Simulated funds added",
       data,
     });
   } catch (error) {
-    next(error);
+    reportBlockedRisk(req, error); next(error);
   }
 }
 
